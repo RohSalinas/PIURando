@@ -26,7 +26,7 @@ If you are not familiar with GitHub, you can click here to [download the latest 
 
 ### Acknowledges
 - DrMurloc, maker of the PIUScores project (and the reason I have an API to access to)
-- ArcadaStat for the most current Co-Op tierlist.
+- ArcadeStat for the most current Co-Op tierlist.
 
 ## License
 
