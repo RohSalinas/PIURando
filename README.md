@@ -27,6 +27,7 @@ If you are not familiar with GitHub, you can click here to [download the latest 
 ### Acknowledges
 - DrMurloc, maker of the PIUScores project (and the reason I have an API to access to)
 - ArcadeStat for the most current Co-Op tierlist.
+- The Pump it Up community, specially tournament organizers, which inspired me to develop this tools.
 
 ## License
 
