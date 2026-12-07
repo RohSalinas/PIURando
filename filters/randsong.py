@@ -18,7 +18,7 @@
 import random
 from pathlib import Path
 
-from filters.filtering import filter_bycategory, filter_bytype, filter_bylevel, filter_coop
+from filters.filtering import filter_bycategory, filter_bytype, filter_bylevel, filter_coop, filter_byrisemix
 from api.api_maincall import load_json
 
 
@@ -57,12 +57,14 @@ def randomize_chart(json_data, main_filters, sub_filters):
 
     filter3 = filter_bycategory(filter2, sub_filters)
 
-    filter_len = len(filter3)
+    filter4 = filter_byrisemix(filter3, main_filters["excluderise"])
 
-    if not filter3:
+    filter_len = len(filter4)
+
+    if not filter4:
         return None, None
 
-    random_chart = random.choice(filter3)
+    random_chart = random.choice(filter4)
 
     print(
         f"Song Selected: {random_chart["songName"]} || Level: {random_chart["difficulty"]} ")

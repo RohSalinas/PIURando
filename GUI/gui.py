@@ -285,6 +285,8 @@ class MainWindow(QMainWindow):
             ["Bottom", "Low", "Lower-Mid", "Mid", "Upper-Mid", "High", "Top", "Unique"])
         self.wg_cooptier_list.setEnabled(False)
 
+        self.wg_rise_check = QCheckBox("Exclude 'Rise Mix'")
+
         self.wg_reset_button = QPushButton("Reset to default")
         self.wg_reset_button.clicked.connect(self.reset_defaults)
 
@@ -311,6 +313,7 @@ class MainWindow(QMainWindow):
 
         layout_SecSettingsH2.addWidget(self.wg_cooptier_check)
         layout_SecSettingsH2.addWidget(self.wg_cooptier_list)
+        layout_SecSettingsH2.addWidget(self.wg_rise_check)
         layout_SecSettingsH2.setAlignment(Qt.AlignCenter)
 
         layout_SecSettingsH3.addWidget(self.wg_reset_button)
@@ -892,6 +895,7 @@ class MainWindow(QMainWindow):
         self.wg_shortcut_checkbox.setChecked(False)
         self.wg_checkbox_intervals.setChecked(False)
         self.wg_cooptier_check.setChecked(False)
+        self.wg_rise_check.setChecked(False)
 
     def deactivate_by_pred(self):
         self.wg_mode.setEnabled(False)
@@ -904,6 +908,7 @@ class MainWindow(QMainWindow):
         self.wg_fullsong_checkbox.setEnabled(False)
         self.wg_shortcut_checkbox.setEnabled(False)
         self.wg_checkbox_intervals.setEnabled(False)
+        self.wg_rise_check.setEnabled(False)
 
     def activate_by_pred(self):
         print("Activating shit")
@@ -917,6 +922,7 @@ class MainWindow(QMainWindow):
         self.wg_fullsong_checkbox.setEnabled(True)
         self.wg_shortcut_checkbox.setEnabled(True)
         self.wg_checkbox_intervals.setEnabled(True)
+        self.wg_rise_check.setEnabled(True)
 
         for row in self.predefined_rows:
             row["active"].setEnabled(False)
@@ -1151,7 +1157,9 @@ class MainWindow(QMainWindow):
                 self.wg_cooptier_list.currentText(),
                 self.wg_cooptier_check.isChecked(),
                 self.wg_checkbox_intervals.isChecked(),
-                offlinemode=self.wg_offlinemode.isChecked()
+                self.wg_rise_check.isChecked(),
+                offlinemode=self.wg_offlinemode.isChecked(),
+                
             )
             return
 

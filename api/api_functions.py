@@ -60,7 +60,7 @@ class RandomizerButton(QObject):
         self.nsongs = None
         self.selected = set()
 
-    def randomize_button(self, json_all, mode, fromlvl, tolvl, n_songs, subsettings, n_persons, coop_tier, coop_tiercheck=False, maxlevel=False, offlinemode=True):
+    def randomize_button(self, json_all, mode, fromlvl, tolvl, n_songs, subsettings, n_persons, coop_tier, coop_tiercheck=False, maxlevel=False, exclude_rise_mix=False, offlinemode=True):
         LOCAL_APP_DATA = Path(
             os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
 
@@ -146,6 +146,7 @@ class RandomizerButton(QObject):
                 "level": int_minlvl,
                 "maxlevel": int_maxlvl,
                 "maxlevelflag": maxlevel,
+                "excluderise": exclude_rise_mix
             }
 
             attempts = 0

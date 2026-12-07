@@ -67,6 +67,20 @@ def filter_bycategory(filtered_listwdict, categoryfilterdict):
 
     return filtered_results  # List with dict
 
+def filter_byrisemix(filtered_listwdict, exclude_rise_flag):
+    filtered_results = []
+
+    if exclude_rise_flag:
+        for chart in filtered_listwdict:
+            if chart["originalMix"] != "Rise":
+                filtered_results.append(chart)
+
+        return filtered_results
+
+    else:
+        return filtered_listwdict
+
+
 
 def filter_coop(json_data, type, n_persons, tier, tierflag=False):
     filtered_results = []
