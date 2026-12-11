@@ -16,18 +16,19 @@
 # https://www.gnu.org/licenses/
 
 from PySide6.QtCore import Qt, QSize
-from PySide6.QtWidgets import QLabel, QSizePolicy, QApplication
+from PySide6.QtWidgets import QLabel, QSizePolicy, QApplication, QListWidget, QListWidgetItem
 from PySide6.QtWidgets import QMainWindow, QLabel, QFrame, QWidget, QGridLayout, QPushButton, QVBoxLayout, QHBoxLayout, QLineEdit, QComboBox, QCheckBox, QMessageBox, QProgressBar, QDialog, QGraphicsDropShadowEffect
 from PySide6.QtGui import QPixmap, QColor
 from PySide6.QtCore import Qt, QThread
 
 from api.api_functions import RandomizerButton
-from api.api_maincall import delete_cache, CacheWorker, get_charts_info_v2
+from api.api_maincall import delete_cache, CacheWorker, get_charts_info_v2, load_json
 
 from GUI.texts import cacheText, stylesheets, menuText, aboutText
 from GUI.resource_paths import asset_path
 from pathlib import Path
 import os
+import json
 
 
 class MainWindow(QMainWindow):
@@ -287,6 +288,12 @@ class MainWindow(QMainWindow):
 
         self.wg_rise_check = QCheckBox("Exclude 'Rise Mix'")
 
+        self.catalog = self.build_song_catalog(self.json_dump)
+        self.custom_song_selection = set()
+        
+        self.wg_custom_song = QPushButton("Filter Specific Songs...")
+        self.wg_custom_song.clicked.connect(self.open_filter_songs)
+
         self.wg_reset_button = QPushButton("Reset to default")
         self.wg_reset_button.clicked.connect(self.reset_defaults)
 
@@ -314,6 +321,7 @@ class MainWindow(QMainWindow):
         layout_SecSettingsH2.addWidget(self.wg_cooptier_check)
         layout_SecSettingsH2.addWidget(self.wg_cooptier_list)
         layout_SecSettingsH2.addWidget(self.wg_rise_check)
+        layout_SecSettingsH2.addWidget(self.wg_custom_song)
         layout_SecSettingsH2.setAlignment(Qt.AlignCenter)
 
         layout_SecSettingsH3.addWidget(self.wg_reset_button)
@@ -1183,6 +1191,68 @@ class MainWindow(QMainWindow):
             Qt.TextInteractionFlag.TextBrowserInteraction
         )
         msg.exec()
+
+
+    def build_song_catalog(self, json_path):
+
+        import json
+        from pathlib import Path
+
+        json_path = Path(json_path)
+
+        with json_path.open("r", encoding="utf-8") as file:
+            song_database = json.load(file)["data"]
+
+        catalog = {}
+
+        for chart in song_database:
+
+            name = chart.get("songName")
+
+            if not name:
+                continue
+
+            # Create song entry if it doesn't exist
+            if name not in catalog:
+                catalog[name] = {
+                    "has_coop": False,
+                    "coop_difficulties": set()
+                }
+
+            # Detect Co-Op charts
+            if chart.get("type") == "CoOp":
+
+                catalog[name]["has_coop"] = True
+
+                difficulty = chart.get("difficulty", "").replace("CoOp", "Co-Op x ")
+
+                if difficulty:
+                    catalog[name]["coop_difficulties"].add(difficulty)
+
+        # Convert difficulty sets into sorted lists
+        for song in catalog.values():
+            song["coop_difficulties"] = sorted(
+                song["coop_difficulties"]
+            )
+
+        return dict(sorted(
+            catalog.items(),
+            key=lambda item: item[0].casefold()
+        ))
+
+    
+    def open_filter_songs(self):
+
+        dialog = SongSelector(
+            catalog=self.catalog,
+            selected_songs=self.custom_song_selection,
+            parent=self
+        )
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+
+            self.custom_song_selection = dialog.get_selected_songs()
+
 # ==============================================================================================================================================
 # ==============================================================================================================================================
 # ==============================================================================================================================================
@@ -1335,3 +1405,178 @@ class ImageLabel(QLabel):
 
     def minimumSizeHint(self):
         return QSize(0, 0)
+
+class SongSelector(QDialog):
+
+    def __init__(self, catalog, selected_songs=None, parent=None):
+
+        super().__init__(parent)
+
+        self.setWindowTitle("Custom Song Selection")
+        self.resize(550, 650)
+
+        self.catalog = catalog
+        self.selected_songs = set(selected_songs or [])
+
+        self.setup_ui()
+        self.refresh_songs()
+
+    def setup_ui(self):
+
+        layout = QVBoxLayout(self)
+
+        # Search
+        layout.addWidget(QLabel("Search songs"))
+
+        self.search_input = QLineEdit()
+        self.search_input.setPlaceholderText(
+            "Type a song name (space/symbol sensitive)"
+        )
+        self.search_input.textChanged.connect(
+            self.refresh_songs
+        )
+        layout.addWidget(self.search_input)
+
+        # Co-Op filter
+        self.coop_checkbox = QCheckBox(
+            "Only show songs with Co-Op charts"
+        )
+        self.coop_checkbox.stateChanged.connect(
+            self.refresh_songs
+        )
+        layout.addWidget(self.coop_checkbox)
+
+        # Song list
+        self.song_list = QListWidget()
+        self.song_list.itemChanged.connect(
+            self.update_counter
+        )
+        layout.addWidget(self.song_list)
+
+        # Selection controls
+        controls = QHBoxLayout()
+
+        self.select_all_button = QPushButton("Select all")
+        self.select_all_button.clicked.connect(
+            self.select_all
+        )
+
+        self.clear_button = QPushButton("Clear")
+        self.clear_button.clicked.connect(
+            self.clear_visible
+        )
+
+        controls.addWidget(self.select_all_button)
+        controls.addWidget(self.clear_button)
+
+        layout.addLayout(controls)
+
+        # Counter
+        self.counter_label = QLabel()
+        layout.addWidget(self.counter_label)
+
+        # Dialog buttons
+        buttons = QHBoxLayout()
+
+        self.cancel_button = QPushButton("Cancel")
+        self.cancel_button.clicked.connect(self.reject)
+
+        self.apply_button = QPushButton("Apply")
+        self.apply_button.clicked.connect(self.accept)
+
+        buttons.addWidget(self.cancel_button)
+        buttons.addWidget(self.apply_button)
+
+        layout.addLayout(buttons)
+
+    def refresh_songs(self):
+
+        self.song_list.blockSignals(True)
+        self.song_list.clear()
+
+        search = self.search_input.text().strip().casefold()
+        coop_only = self.coop_checkbox.isChecked()
+
+        for song_name, info in self.catalog.items():
+
+            # Search filter
+            if search not in song_name.casefold():
+                continue
+
+            # Co-Op filter
+            if coop_only and not info["has_coop"]:
+                continue
+
+            item = QListWidgetItem()
+
+            # Display song name and Co-Op difficulties
+            if info["has_coop"]:
+                difficulties = ", ".join(
+                    info["coop_difficulties"]
+                )
+                item.setText(
+                    f"{song_name}  [{difficulties}]"
+                )
+            else:
+                item.setText(song_name)
+
+            # Store actual song name separately
+            item.setData(
+                Qt.ItemDataRole.UserRole,
+                song_name
+            )
+
+            item.setFlags(
+                item.flags()
+                | Qt.ItemFlag.ItemIsUserCheckable
+            )
+
+            item.setCheckState(
+                Qt.CheckState.Checked
+                if song_name in self.selected_songs
+                else Qt.CheckState.Unchecked
+            )
+
+            self.song_list.addItem(item)
+
+        self.song_list.blockSignals(False)
+        self.update_counter()
+
+    def update_counter(self, item=None):
+
+        for index in range(self.song_list.count()):
+
+            item = self.song_list.item(index)
+
+            song_name = item.data(
+                Qt.ItemDataRole.UserRole
+            )
+
+            if item.checkState() == Qt.CheckState.Checked:
+                self.selected_songs.add(song_name)
+            else:
+                self.selected_songs.discard(song_name)
+
+        self.counter_label.setText(
+            f"{len(self.selected_songs)} songs selected"
+        )
+
+    def select_all(self):
+
+        for index in range(self.song_list.count()):
+
+            self.song_list.item(index).setCheckState(
+                Qt.CheckState.Checked
+            )
+
+    def clear_visible(self):
+
+        for index in range(self.song_list.count()):
+
+            self.song_list.item(index).setCheckState(
+                Qt.CheckState.Unchecked
+            )
+
+    def get_selected_songs(self):
+
+        return self.selected_songs.copy()
