@@ -67,6 +67,7 @@ def filter_bycategory(filtered_listwdict, categoryfilterdict):
 
     return filtered_results  # List with dict
 
+
 def filter_byrisemix(filtered_listwdict, exclude_rise_flag):
     filtered_results = []
 
@@ -81,14 +82,30 @@ def filter_byrisemix(filtered_listwdict, exclude_rise_flag):
         return filtered_listwdict
 
 
+def filter_bycustomsongs(filtered_listwdict, customsonglist):
+    filtered_results = []
 
-def filter_coop(json_data, type, n_persons, tier, tierflag=False):
+    if customsonglist:
+        for chart in filtered_listwdict:
+            if chart["songName"] in customsonglist:
+                filtered_results.append(chart)
+
+        return filtered_results
+
+    else:
+        return filtered_listwdict
+
+
+def filter_coop(json_data, type, n_persons, tier, exclude_rise, customsongs, tierflag=False):
     filtered_results = []
     true_filters = []
 
     for chart in json_data["data"]:
         if type == chart["type"]:
             filtered_results.append(chart)
+
+    filter_a = filter_bycustomsongs(filtered_results, customsongs)
+    filter_b = filter_byrisemix(filter_a, exclude_rise)
 
     if n_persons == "any":
         if tierflag:
@@ -100,13 +117,13 @@ def filter_coop(json_data, type, n_persons, tier, tierflag=False):
 
             print(current_tier_list)
 
-            for chart in filtered_results:
+            for chart in filter_b:
                 if any(song["songName"] == chart["songName"] for song in current_tier_list):
                     true_filters.append(chart)
             print(true_filters)
             return true_filters
         else:
-            return filtered_results  # List with dicts
+            return filter_b  # List with dicts
 
     else:
         coop_n = f"{type}{n_persons}"
@@ -115,13 +132,13 @@ def filter_coop(json_data, type, n_persons, tier, tierflag=False):
             cooptiers = load_cooptiers()
             current_tier_list = [
                 song for song in cooptiers if song["tier"] == tier and song["difficulty"] == coop_n]
-            for chart in filtered_results:
+            for chart in filter_b:
                 if any(song["songName"] == chart["songName"] for song in current_tier_list):
                     true_filters.append(chart)
             return true_filters
         else:
 
-            for chart in filtered_results:
+            for chart in filter_b:
                 if chart["difficulty"] == coop_n:
                     true_filters.append(chart)
 

@@ -290,8 +290,8 @@ class MainWindow(QMainWindow):
 
         self.catalog = self.build_song_catalog(self.json_dump)
         self.custom_song_selection = set()
-        
-        self.wg_custom_song = QPushButton("Filter Specific Songs...")
+
+        self.wg_custom_song = QPushButton("Filter Custom Songs")
         self.wg_custom_song.clicked.connect(self.open_filter_songs)
 
         self.wg_reset_button = QPushButton("Reset to default")
@@ -482,7 +482,7 @@ class MainWindow(QMainWindow):
 
         self.randomizer.error_nolevel.connect(lambda: QMessageBox.information(self,
                                                                               "Chart not found",
-                                                                              "No charts were found. Please try different value(s) and/or filters."))
+                                                                              "No charts were found. Please try different value(s) and/or removing filters."))
 
         self.randomizer.error_notenoughcharts.connect(lambda requested, available: QMessageBox.information(self,
                                                                                                            "Not enough charts",
@@ -1161,13 +1161,14 @@ class MainWindow(QMainWindow):
                     "fullsong": self.wg_fullsong_checkbox.isChecked(),
                     "remix": self.wg_remix_checkbox.isChecked()
                 },
+                self.custom_song_selection,
                 self.wg_coop_players.currentText(),
                 self.wg_cooptier_list.currentText(),
                 self.wg_cooptier_check.isChecked(),
                 self.wg_checkbox_intervals.isChecked(),
                 self.wg_rise_check.isChecked(),
                 offlinemode=self.wg_offlinemode.isChecked(),
-                
+
             )
             return
 
@@ -1178,6 +1179,8 @@ class MainWindow(QMainWindow):
                 self.json_dump,
                 info,
                 len(info),
+                self.custom_song_selection,
+                self.wg_rise_check.isChecked(),
                 offlinemode=self.wg_offlinemode.isChecked()
             )
 
@@ -1191,7 +1194,6 @@ class MainWindow(QMainWindow):
             Qt.TextInteractionFlag.TextBrowserInteraction
         )
         msg.exec()
-
 
     def build_song_catalog(self, json_path):
 
@@ -1224,7 +1226,8 @@ class MainWindow(QMainWindow):
 
                 catalog[name]["has_coop"] = True
 
-                difficulty = chart.get("difficulty", "").replace("CoOp", "Co-Op x ")
+                difficulty = chart.get(
+                    "difficulty", "").replace("CoOp", "Co-Op x ")
 
                 if difficulty:
                     catalog[name]["coop_difficulties"].add(difficulty)
@@ -1240,7 +1243,6 @@ class MainWindow(QMainWindow):
             key=lambda item: item[0].casefold()
         ))
 
-    
     def open_filter_songs(self):
 
         dialog = SongSelector(
@@ -1406,6 +1408,7 @@ class ImageLabel(QLabel):
     def minimumSizeHint(self):
         return QSize(0, 0)
 
+
 class SongSelector(QDialog):
 
     def __init__(self, catalog, selected_songs=None, parent=None):
@@ -1426,7 +1429,7 @@ class SongSelector(QDialog):
         layout = QVBoxLayout(self)
 
         # Search
-        layout.addWidget(QLabel("Search songs"))
+        layout.addWidget(QLabel("Manual Song Search"))
 
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText(
@@ -1461,7 +1464,7 @@ class SongSelector(QDialog):
             self.select_all
         )
 
-        self.clear_button = QPushButton("Clear")
+        self.clear_button = QPushButton("Clear selection")
         self.clear_button.clicked.connect(
             self.clear_visible
         )
@@ -1510,13 +1513,14 @@ class SongSelector(QDialog):
             item = QListWidgetItem()
 
             # Display song name and Co-Op difficulties
-            if info["has_coop"]:
+            if coop_only and info["has_coop"]:
                 difficulties = ", ".join(
                     info["coop_difficulties"]
                 )
                 item.setText(
-                    f"{song_name}  [{difficulties}]"
+                    f"{song_name}\t[{difficulties}]"
                 )
+
             else:
                 item.setText(song_name)
 
@@ -1542,7 +1546,7 @@ class SongSelector(QDialog):
         self.song_list.blockSignals(False)
         self.update_counter()
 
-    def update_counter(self, item=None):
+    def update_counter(self):
 
         for index in range(self.song_list.count()):
 

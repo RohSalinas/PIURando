@@ -60,7 +60,7 @@ class RandomizerButton(QObject):
         self.nsongs = None
         self.selected = set()
 
-    def randomize_button(self, json_all, mode, fromlvl, tolvl, n_songs, subsettings, n_persons, coop_tier, coop_tiercheck=False, maxlevel=False, exclude_rise_mix=False, offlinemode=True):
+    def randomize_button(self, json_all, mode, fromlvl, tolvl, n_songs, subsettings, custom_songs, n_persons, coop_tier, coop_tiercheck=False, maxlevel=False, exclude_rise_mix=False, offlinemode=True):
         LOCAL_APP_DATA = Path(
             os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local"))
 
@@ -93,7 +93,9 @@ class RandomizerButton(QObject):
                 "type":     CoOp_flag,
                 "persons":  CoOp_n_persons,
                 "tiercheck": coop_tiercheck,
-                "tier": coop_tier
+                "tier": coop_tier,
+                "excluderise": exclude_rise_mix,
+                "custom_songs": custom_songs
             }
 
             self.random_chart, self.filterlen = randomize_chart(
@@ -146,7 +148,8 @@ class RandomizerButton(QObject):
                 "level": int_minlvl,
                 "maxlevel": int_maxlvl,
                 "maxlevelflag": maxlevel,
-                "excluderise": exclude_rise_mix
+                "excluderise": exclude_rise_mix,
+                "custom_songs": custom_songs
             }
 
             attempts = 0
@@ -195,7 +198,7 @@ class RandomizerButton(QObject):
 
         self.randomize_over.emit()
 
-    def randomize_button_predefined(self, json_all, allchartsinfo, n_songs, offlinemode=True):
+    def randomize_button_predefined(self, json_all, allchartsinfo, n_songs, custom_songs, exclude_rise_mix=False, offlinemode=True):
 
         self.allcharts.clear()
 
@@ -248,6 +251,8 @@ class RandomizerButton(QObject):
                 "level": int_minlvl,
                 "maxlevel": int_maxlvl,
                 "maxlevelflag": chart["checkbox"],
+                "excluderise": exclude_rise_mix,
+                "custom_songs": custom_songs
             }
 
             attempts = True
