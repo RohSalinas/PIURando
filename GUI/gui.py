@@ -266,6 +266,7 @@ class MainWindow(QMainWindow):
         layout_SecSettingsH1 = QHBoxLayout()
         layout_SecSettingsH2 = QHBoxLayout()
         layout_SecSettingsH3 = QHBoxLayout()
+        layout_SecSettingsExtra = QHBoxLayout()
 
         # layout_SecSettingsH1.setAlignment(Qt.AlignTop)
 
@@ -285,14 +286,6 @@ class MainWindow(QMainWindow):
         self.wg_cooptier_list.addItems(
             ["Bottom", "Low", "Lower-Mid", "Mid", "Upper-Mid", "High", "Top", "Unique"])
         self.wg_cooptier_list.setEnabled(False)
-
-        self.wg_rise_check = QCheckBox("Exclude 'Rise Mix'")
-
-        self.catalog = self.build_song_catalog(self.json_dump)
-        self.custom_song_selection = set()
-
-        self.wg_custom_song = QPushButton("Filter Custom Songs")
-        self.wg_custom_song.clicked.connect(self.open_filter_songs)
 
         self.wg_reset_button = QPushButton("Reset to default")
         self.wg_reset_button.clicked.connect(self.reset_defaults)
@@ -320,8 +313,6 @@ class MainWindow(QMainWindow):
 
         layout_SecSettingsH2.addWidget(self.wg_cooptier_check)
         layout_SecSettingsH2.addWidget(self.wg_cooptier_list)
-        layout_SecSettingsH2.addWidget(self.wg_rise_check)
-        layout_SecSettingsH2.addWidget(self.wg_custom_song)
         layout_SecSettingsH2.setAlignment(Qt.AlignCenter)
 
         layout_SecSettingsH3.addWidget(self.wg_reset_button)
@@ -446,6 +437,37 @@ class MainWindow(QMainWindow):
             self.predetermined_settings_combobox.currentTextChanged.connect(
                 self.pred_menu_defaults)
 
+        # =========================
+        # Extra Settings
+        # =========================
+
+        layout_ExtraSettings = QVBoxLayout()
+
+        wg_extrasettingstitle = QLabel("Extra Settings")
+        wg_extrasettingstitle.setFixedHeight(50)
+        wg_extrasettingstitle.setStyleSheet(stylesheets["SecSettings"])
+        wg_extrasettingstitle.setAlignment(Qt.AlignCenter)
+
+        self.separator3 = QFrame()
+        self.separator3.setFrameShape(QFrame.HLine)
+        self.separator3.setFrameShadow(QFrame.Sunken)
+
+        self.wg_rise_check = QCheckBox("Exclude 'Rise Mix'")
+
+        self.catalog = self.build_song_catalog(self.json_dump)
+        self.custom_song_selection = set()
+
+        self.wg_custom_song = QPushButton("Filter Specific Songs...")
+        self.wg_custom_song.clicked.connect(self.open_filter_songs)
+
+        ExtraHLayout = QHBoxLayout()
+        ExtraHLayout.addWidget(self.wg_rise_check)
+        ExtraHLayout.addWidget(self.wg_custom_song)
+
+        layout_ExtraSettings.addWidget(wg_extrasettingstitle)
+        layout_ExtraSettings.addWidget(self.separator3)
+        layout_ExtraSettings.addLayout(ExtraHLayout)
+
 
 # ==========================================================================================================================================================
         # =========================
@@ -484,6 +506,10 @@ class MainWindow(QMainWindow):
                                                                               "Chart not found",
                                                                               "No charts were found. Please try different value(s) and/or removing filters."))
 
+        self.randomizer.error_nolevel_predefined.connect(lambda: QMessageBox.information(self,
+                                                                                         "Chart not found",
+                                                                                         "One or more charts were not found. Please try different value(s) and/or removing filters."))
+
         self.randomizer.error_notenoughcharts.connect(lambda requested, available: QMessageBox.information(self,
                                                                                                            "Not enough charts",
                                                                                                            f"While you asked for {requested} song cards, your filters give a total of {available} song cards.\n"
@@ -504,6 +530,7 @@ class MainWindow(QMainWindow):
         setting_layout.addLayout(layout_MainSettings)
         setting_layout.addLayout(layout_SecSettingsV)
         setting_layout.addLayout(layout_pred_setting)
+        setting_layout.addLayout(layout_ExtraSettings)
 
         setting_layout.addStretch()
 
@@ -754,10 +781,26 @@ class MainWindow(QMainWindow):
         if checkflag == "Co-Op":
             self.wg_coop_players.setEnabled(True)
             self.wg_numberofcards.setEnabled(False)
-            # self.wg_numberofcards.set
+            self.wg_level_from.clear()
+            self.wg_level_from.setEnabled(False)
+            self.wg_checkbox_intervals.setEnabled(False)
+            self.wg_level_to.clear()
+            self.wg_level_to.setEnabled(False)
+            self.wg_arcade_checkbox.setEnabled(False)
+            self.wg_shortcut_checkbox.setEnabled(False)
+            self.wg_fullsong_checkbox.setEnabled(False)
+            self.wg_remix_checkbox.setEnabled(False)
+
         else:
             self.wg_coop_players.setEnabled(False)
             self.wg_numberofcards.setEnabled(True)
+            self.wg_level_from.setEnabled(True)
+            self.wg_level_to.setEnabled(True)
+            self.wg_checkbox_intervals.setEnabled(True)
+            self.wg_arcade_checkbox.setEnabled(True)
+            self.wg_shortcut_checkbox.setEnabled(True)
+            self.wg_fullsong_checkbox.setEnabled(True)
+            self.wg_remix_checkbox.setEnabled(True)
 
     def activate_coop_tier(self, state, tier_box: QLineEdit):
 
@@ -1500,7 +1543,12 @@ class SongSelector(QDialog):
         search = self.search_input.text().strip().casefold()
         coop_only = self.coop_checkbox.isChecked()
 
-        for song_name, info in self.catalog.items():
+        sorted_songs = sorted(
+            self.catalog.items(),
+            key=lambda item: item[0] not in self.selected_songs
+        )
+
+        for song_name, info in sorted_songs:
 
             # Search filter
             if search not in song_name.casefold():
@@ -1518,7 +1566,7 @@ class SongSelector(QDialog):
                     info["coop_difficulties"]
                 )
                 item.setText(
-                    f"{song_name}\t[{difficulties}]"
+                    f"[{difficulties}]\t{song_name}"
                 )
 
             else:

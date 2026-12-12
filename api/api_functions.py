@@ -28,6 +28,7 @@ class RandomizerButton(QObject):
     error_nominlvl = Signal()
     error_minovermax = Signal()
     error_nolevel = Signal()
+    error_nolevel_predefined = Signal()
     error_notenoughcharts = Signal(int, int)
     error_nomaxlevel_whentrue = Signal()
     error_notoken = Signal()
@@ -200,6 +201,7 @@ class RandomizerButton(QObject):
 
     def randomize_button_predefined(self, json_all, allchartsinfo, n_songs, custom_songs, exclude_rise_mix=False, offlinemode=True):
 
+        current_selected = []
         self.allcharts.clear()
 
         LOCAL_APP_DATA = Path(
@@ -236,8 +238,6 @@ class RandomizerButton(QObject):
             int_n_songs = int(n_songs)
             self.nsongs = int_n_songs
 
-            print(int_n_songs)
-
             if int_maxlvl is not None and int_minlvl > int_maxlvl:
                 self.error_minovermax.emit()
                 return
@@ -260,12 +260,11 @@ class RandomizerButton(QObject):
 
             while attempts:
 
-                # for i in range(int_n_songs):
                 self.random_chart, self.filterlen = randomize_chart(
                     json_all, mf, sub_filters={'arcade': True, 'shortcut': False, 'fullsong': False, 'remix': False})
 
                 if self.random_chart is None:
-                    self.error_nolevel.emit()
+                    self.error_nolevel_predefined.emit()
                     return
 
                 if self.filterlen < int_n_songs:
@@ -286,12 +285,13 @@ class RandomizerButton(QObject):
                               "image": self.songcardname,
                               "title": self.songtitle}
 
-                if self.songcardname in self.selected:
+                if chart_dict in current_selected:
                     print(f"Repetida: {self.songcardname}")
                     print(f"Contador: {attempts}")
-                    break
+                    continue
 
                 self.selected.add(self.songcardname)
+                current_selected.append(chart_dict)
                 self.allcharts.append(chart_dict)
                 attempts = False
 

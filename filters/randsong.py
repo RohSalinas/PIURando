@@ -63,7 +63,7 @@ def randomize_chart(json_data, main_filters, sub_filters):
 
     filter_len = len(filter5)
 
-    if not filter4:
+    if not filter5:
         return None, None
 
     random_chart = random.choice(filter5)

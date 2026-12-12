@@ -110,8 +110,6 @@ def filter_coop(json_data, type, n_persons, tier, exclude_rise, customsongs, tie
     if n_persons == "any":
         if tierflag:
             cooptiers = load_cooptiers()
-            print(cooptiers)
-            print("="*60)
             current_tier_list = [
                 song for song in cooptiers if song["tier"] == tier]
 
