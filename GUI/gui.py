@@ -15,8 +15,8 @@
 # along with this program. If not, see:
 # https://www.gnu.org/licenses/
 
-from PySide6.QtCore import Qt, QSize
-from PySide6.QtWidgets import QLabel, QSizePolicy, QApplication, QListWidget, QListWidgetItem
+from PySide6.QtCore import Qt, QSize, QTimer, QPropertyAnimation, QEasingCurve
+from PySide6.QtWidgets import QLabel, QSizePolicy, QApplication, QListWidget, QListWidgetItem, QFormLayout, QSpinBox, QDialogButtonBox
 from PySide6.QtWidgets import QMainWindow, QLabel, QFrame, QWidget, QGridLayout, QPushButton, QVBoxLayout, QHBoxLayout, QLineEdit, QComboBox, QCheckBox, QMessageBox, QProgressBar, QDialog, QGraphicsDropShadowEffect
 from PySide6.QtGui import QPixmap, QColor
 from PySide6.QtCore import Qt, QThread
@@ -28,7 +28,7 @@ from GUI.texts import cacheText, stylesheets, menuText, aboutText
 from GUI.resource_paths import asset_path
 from pathlib import Path
 import os
-import json
+import random
 
 
 class MainWindow(QMainWindow):
@@ -74,6 +74,12 @@ class MainWindow(QMainWindow):
 
         userMenu = menubar.addMenu("User")
         APISubMenu = userMenu.addAction("API Key Configuration")
+        rouletteMenu = userMenu.addAction("Roulette Settings")
+
+        self.roulette_duration = 5000       # Total duration in milliseconds
+        self.roulette_start_interval = 40   # Initial interval in milliseconds
+        self.roulette_slowdown = 8          # Slowdown multiplier
+        self.card_highlight_animations = []
 
         self.API_dialog = APITokenWindow(self)
 
@@ -95,6 +101,8 @@ class MainWindow(QMainWindow):
         cacheDeleteCache.triggered.connect(self.cacheDelete_yes_no)
 
         APISubMenu.triggered.connect(self.API_dialog.exec)
+
+        rouletteMenu.triggered.connect(self.open_roulette_settings)
 # ==========================================================================================================================================================
         # =========================
         # Central widget and main layout
@@ -183,7 +191,8 @@ class MainWindow(QMainWindow):
         self.randomizer.randomize_over.connect(
             self.randomizer.assign_chart_to_image)
 
-        self.randomizer.newcharts_ok.connect(self.update_song_cards)
+        # self.randomizer.newcharts_ok.connect(self.update_song_cards)
+        self.randomizer.newcharts_ok.connect(self.start_roulette)
 
 # ==========================================================================================================================================================
         # =========================
@@ -454,6 +463,8 @@ class MainWindow(QMainWindow):
 
         self.wg_rise_check = QCheckBox("Exclude 'Rise Mix'")
 
+        self.wg_roulette_check = QCheckBox("Roulette Animation")
+
         self.catalog = self.build_song_catalog(self.json_dump)
         self.custom_song_selection = set()
 
@@ -462,6 +473,7 @@ class MainWindow(QMainWindow):
 
         ExtraHLayout = QHBoxLayout()
         ExtraHLayout.addWidget(self.wg_rise_check)
+        ExtraHLayout.addWidget(self.wg_roulette_check)
         ExtraHLayout.addWidget(self.wg_custom_song)
 
         layout_ExtraSettings.addWidget(wg_extrasettingstitle)
@@ -871,6 +883,8 @@ class MainWindow(QMainWindow):
             level.show()
             title.show()
 
+            self.highlight_song_card(image)
+
         else:
 
             self.layout_songart.setColumnStretch(0, 1)
@@ -897,6 +911,8 @@ class MainWindow(QMainWindow):
                 image.show()
                 level.show()
                 title.show()
+
+                self.highlight_song_card(image)
 
     def set_level_style(self, label, level):
 
@@ -1297,6 +1313,181 @@ class MainWindow(QMainWindow):
         if dialog.exec() == QDialog.DialogCode.Accepted:
 
             self.custom_song_selection = dialog.get_selected_songs()
+
+    def start_roulette(self, charts):
+
+        if not self.wg_roulette_check.isChecked():
+            self.update_song_cards(charts)
+            return
+
+        # Stop any previous animation
+        if hasattr(self, "roulette_timer") and self.roulette_timer.isActive():
+            self.roulette_timer.stop()
+
+        self.roulette_charts = charts
+
+        LOCAL_APP_DATA = Path(
+            os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")
+        )
+
+        SONGS_DIR = LOCAL_APP_DATA / "PIURando" / "appcache" / "songcards"
+
+        # Collect available local images
+        extensions = ("*.png", "*.jpg", "*.jpeg", "*.webp")
+
+        self.roulette_pool = [
+            path
+            for ext in extensions
+            for path in SONGS_DIR.glob(ext)
+        ]
+
+        # If there are no images, skip the animation
+        if not self.roulette_pool:
+            self.update_song_cards(charts)
+            return
+
+        # Check that there are enough image widgets
+        if len(charts) > len(self.song_images):
+            self.update_song_cards(charts)
+            return
+
+        self.roulette_steps = 50
+
+        # Generate the animation intervals
+        steps = self.roulette_steps
+
+        # Higher values create a more dramatic slowdown
+        weights = [
+            (i / (steps - 1)) ** self.roulette_slowdown
+            for i in range(steps)
+        ]
+
+        # Keep the first interval close to the user's chosen speed
+        first_interval = min(
+            self.roulette_start_interval,
+            self.roulette_duration / (2 * steps)
+        )
+
+        remaining_time = self.roulette_duration - first_interval * steps
+        total_weight = sum(weights)
+
+        self.roulette_intervals = [
+            round(first_interval + remaining_time * weight / total_weight)
+            for weight in weights
+        ]
+
+        # Hide old information
+        for image in self.song_images:
+            image.hide()
+
+        for level in self.song_levels:
+            level.hide()
+
+        for title in self.song_titles:
+            title.hide()
+
+        # Show the image slots that will participate
+        if len(charts) == 1:
+            self.layout_songart.setColumnStretch(0, 1)
+            self.layout_songart.setColumnStretch(1, 0)
+        else:
+            self.layout_songart.setColumnStretch(0, 1)
+            self.layout_songart.setColumnStretch(1, 1)
+
+        self.roulette_images = self.song_images[:len(charts)]
+
+        for image in self.roulette_images:
+            image.show()
+
+        # Start timer
+        self.roulette_timer = QTimer(self)
+        self.roulette_timer.timeout.connect(self.roulette_tick)
+        self.roulette_timer.start(0)
+
+    def roulette_tick(self):
+
+        if not self.roulette_intervals:
+            self.roulette_timer.stop()
+            self.update_song_cards(self.roulette_charts)
+            return
+
+        # Change all visible image slots
+        for image in self.roulette_images:
+            random_image = random.choice(self.roulette_pool)
+            image.set_image(random_image)
+
+        # Get the next interval
+        interval = self.roulette_intervals.pop(0)
+
+        self.roulette_timer.start(interval)
+
+    def open_roulette_settings(self):
+
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Roulette Settings")
+        dialog.setMinimumWidth(300)
+
+        layout = QFormLayout(dialog)
+
+        # Animation duration
+        duration = QSpinBox()
+        duration.setRange(500, 6000)
+        duration.setSingleStep(200)
+        duration.setSuffix(" ms")
+        duration.setValue(self.roulette_duration)
+
+        # Initial speed
+        speed = QSpinBox()
+        speed.setRange(20, 200)
+        speed.setSingleStep(5)
+        speed.setSuffix(" ms")
+        speed.setValue(self.roulette_start_interval)
+
+        # Slowdown multiplier
+        slowdown = QSpinBox()
+        slowdown.setRange(1, 10)
+        slowdown.setValue(self.roulette_slowdown)
+
+        layout.addRow("Duration:", duration)
+        layout.addRow("Initial interval:", speed)
+        layout.addRow("Slowdown ratio:", slowdown)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok |
+            QDialogButtonBox.StandardButton.Cancel
+        )
+
+        buttons.accepted.connect(dialog.accept)
+        buttons.rejected.connect(dialog.reject)
+
+        layout.addRow(buttons)
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+
+            self.roulette_duration = duration.value()
+            self.roulette_start_interval = speed.value()
+            self.roulette_slowdown = slowdown.value()
+
+    def highlight_song_card(self, widget):
+        effect = QGraphicsDropShadowEffect(widget)
+        effect.setColor(QColor("#ffffff"))
+        effect.setBlurRadius(65)
+        effect.setOffset(0, 0)
+        widget.setGraphicsEffect(effect)
+
+        animation = QPropertyAnimation(effect, b"blurRadius", widget)
+        animation.setDuration(1100)
+
+        animation.setStartValue(0)
+        animation.setKeyValueAt(0.20, 45)
+        animation.setKeyValueAt(0.40, 65)
+        animation.setKeyValueAt(0.65, 35)
+        animation.setEndValue(0)
+
+        animation.setEasingCurve(QEasingCurve.Type.OutCubic)
+
+        self.card_highlight_animations.append(animation)
+        animation.start()
 
 # ==============================================================================================================================================
 # ==============================================================================================================================================
