@@ -57,6 +57,7 @@ menuText = {
 aboutText = """
 <h2><b>Pump it Up Randomizer</b></h2>
 - Created by <b><p style="color: cyan;">RoHiSakk</p></b>
+<a href="https://github.com/RohSalinas/PIURando">GitHub Page</a>
 - API integration from
 <a href="https://piuscores.arroweclip.se">PIUScores API</a><br>
 (Special thanks to Dr. Murloc for maintaining it!)<br><br>
@@ -169,5 +170,17 @@ stylesheets = {
             """.replace(
         "{OPTIONS_IMAGE2}",
         asset_url("options1.png")
-    )
+    ),
+
+    "toolTip": """
+        QToolTip {
+            color: white;
+            background-color: #214021;
+            border: 1px solid #000000;
+            padding: 5px;
+            border-radius: 2px;
+            font-size: 12px;
+        }
+    """
+    
 }

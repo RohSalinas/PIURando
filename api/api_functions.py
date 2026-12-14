@@ -90,6 +90,9 @@ class RandomizerButton(QObject):
             CoOp_flag = "CoOp"
             CoOp_n_persons = str(n_persons)
 
+            int_n_songs = int(n_songs)
+            self.nsongs = int_n_songs
+
             mf = {
                 "type":     CoOp_flag,
                 "persons":  CoOp_n_persons,
@@ -99,27 +102,49 @@ class RandomizerButton(QObject):
                 "custom_songs": custom_songs
             }
 
-            self.random_chart, self.filterlen = randomize_chart(
-                json_all, mf, subsettings)
+            obtained_cards = 0
+            self.selected.clear()
 
-            if self.random_chart is None:
-                self.error_nolevel.emit()
-                return
+            while obtained_cards < int_n_songs:
 
-            imageurl = self.random_chart["imageUrl"]
-            if not offlinemode:
-                download_image(self.random_chart, SONGS_DIR)
+                # for i in range(int_n_songs):
 
-            self.songcardname = Path(imageurl).name
+                self.random_chart, self.filterlen = randomize_chart(
+                    json_all, mf, subsettings)
 
-            self.songlevel = self.random_chart["difficulty"]
-            self.songtitle = self.random_chart["songName"]
+                if self.random_chart is None:
+                    self.error_nolevel.emit()
+                    return
 
-            chart_dict = {"level": self.songlevel,
-                          "image": self.songcardname,
-                          "title": self.songtitle}
+                if self.filterlen < int_n_songs:
+                    self.error_notenoughcharts.emit(
+                        int_n_songs, self.filterlen)
+                    return
 
-            self.allcharts.append(chart_dict)
+                imageurl = self.random_chart["imageUrl"]
+                if not offlinemode:
+                    download_image(self.random_chart, SONGS_DIR)
+
+                self.songcardname = Path(imageurl).name
+
+                self.songlevel = self.random_chart["difficulty"]
+                self.songtitle = self.random_chart["songName"]
+
+                chart_dict = {"level": self.songlevel,
+                            "image": self.songcardname,
+                            "title": self.songtitle}
+
+                if self.songcardname in self.selected:
+                    print(f"Repetida: {self.songcardname}")
+                    print(f"Contador: {obtained_cards}")
+                    continue
+
+                self.selected.add(self.songcardname)
+
+                self.allcharts.append(chart_dict)
+                obtained_cards += 1
+
+                print(f"Attempt counter: {obtained_cards}")
 
         else:
 
@@ -153,49 +178,46 @@ class RandomizerButton(QObject):
                 "custom_songs": custom_songs
             }
 
-            attempts = 0
+            obtained_cards = 0
             self.selected.clear()
 
-            while attempts < int_n_songs:
+            while obtained_cards < int_n_songs:
 
-                for i in range(int_n_songs):
-                    self.random_chart, self.filterlen = randomize_chart(
-                        json_all, mf, subsettings)
+                # for i in range(int_n_songs):
+                self.random_chart, self.filterlen = randomize_chart(
+                    json_all, mf, subsettings)
 
-                    if self.random_chart is None:
-                        self.error_nolevel.emit()
-                        return
+                if self.random_chart is None:
+                    self.error_nolevel.emit()
+                    return
 
-                    if self.filterlen < int_n_songs:
-                        self.error_notenoughcharts.emit(
-                            int_n_songs, self.filterlen)
-                        return
+                if self.filterlen < int_n_songs:
+                    self.error_notenoughcharts.emit(
+                        int_n_songs, self.filterlen)
+                    return
 
-                    imageurl = self.random_chart["imageUrl"]
-                    if not offlinemode:
-                        download_image(self.random_chart, SONGS_DIR)
+                imageurl = self.random_chart["imageUrl"]
+                if not offlinemode:
+                    download_image(self.random_chart, SONGS_DIR)
 
-                    self.songcardname = Path(imageurl).name
-                    self.songlevel = self.random_chart["difficulty"]
-                    self.songtitle = self.random_chart["songName"]
+                self.songcardname = Path(imageurl).name
+                self.songlevel = self.random_chart["difficulty"]
+                self.songtitle = self.random_chart["songName"]
 
-                    chart_dict = {"level": self.songlevel,
-                                  "image": self.songcardname,
-                                  "title": self.songtitle}
+                chart_dict = {"level": self.songlevel,
+                                "image": self.songcardname,
+                                "title": self.songtitle}
 
-                    print("CREATED:", chart_dict)
+                if self.songcardname in self.selected:
+                    print(f"Repetida: {self.songcardname}")
+                    print(f"Contador: {obtained_cards}")
+                    continue
 
-                    if self.songcardname in self.selected:
-                        print(f"Repetida: {self.songcardname}")
-                        print(f"Contador: {attempts}")
-                        break
+                self.selected.add(self.songcardname)
 
-                    self.selected.add(self.songcardname)
-
-                    print("BEFORE APPEND:", chart_dict)
-
-                    self.allcharts.append(chart_dict)
-                    attempts += 1
+                self.allcharts.append(chart_dict)
+                obtained_cards += 1
+                print(f"Attempt counter: {obtained_cards}")
 
         self.randomize_over.emit()
 

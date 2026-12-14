@@ -44,11 +44,13 @@ def randomize_chart(json_data, main_filters, sub_filters):
         if not filterC:
             return None, None
 
+        filter_len = len(filterC)
+
         random_chart = random.choice(filterC)
 
         print(
             f"Song Selected: {random_chart["songName"]} || Level: {random_chart["difficulty"]} ")
-        return random_chart, None
+        return random_chart, filter_len
 
     filter1 = filter_bytype(json_file, main_filters["type"])
 
