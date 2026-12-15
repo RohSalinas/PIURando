@@ -46,7 +46,6 @@ class MainWindow(QMainWindow):
         # Windows size
         # =========================
         self.resize(1280, 640)
-        
 
         # =========================
         # Menu bar
@@ -230,18 +229,21 @@ class MainWindow(QMainWindow):
         self.wg_level_from = QLineEdit(maxLength=2)
         self.wg_level_from.setFixedWidth(45)
         self.wg_checkbox_intervals = QCheckBox("Max Level")
-        self.wg_checkbox_intervals.setToolTip("If activated, chosen song(s) will not be higher than the selected level.")
+        self.wg_checkbox_intervals.setToolTip(
+            "If activated, chosen song(s) will not be higher than the selected level.")
         self.wg_level_to = QLineEdit(maxLength=2)
         self.wg_level_to.setFixedWidth(45)
         self.wg_level_to.setEnabled(False)
 
         self.wg_cardsperdrawtext = QLabel("Number of\nRandom Songs")
         self.wg_cardsperdrawtext.setAlignment(Qt.AlignRight)
-        self.wg_cardsperdrawtext.setToolTip("Determines how many songs charts will be given after a randomization.")
+        self.wg_cardsperdrawtext.setToolTip(
+            "Determines how many songs charts will be given after a randomization.")
 
         self.wg_numberofcards = QComboBox()
         self.wg_numberofcards.addItems(["1", "2", "3", "4", "5", "6"])
-        self.wg_numberofcards.setToolTip("Determines how many songs charts will be given after a randomization.")
+        self.wg_numberofcards.setToolTip(
+            "Determines how many songs charts will be given after a randomization.")
 
         layout_MainH1.addWidget(wg_modetext)
         layout_MainH1.addWidget(self.wg_mode)
@@ -289,7 +291,8 @@ class MainWindow(QMainWindow):
         self.wg_secsettingstitle.setFixedHeight(35)
 
         self.wg_songtypestext = QLabel("Song Types")
-        self.wg_songtypestext.setToolTip("Activating this filter(s) will restrict the selected chart(s) to this specific channel(s)")
+        self.wg_songtypestext.setToolTip(
+            "Activating this filter(s) will restrict the selected chart(s) to this specific channel(s)")
         self.wg_arcade_checkbox = QCheckBox("Arcade")
         self.wg_shortcut_checkbox = QCheckBox("Shorcut")
         self.wg_fullsong_checkbox = QCheckBox("Full Song")
@@ -297,7 +300,8 @@ class MainWindow(QMainWindow):
 
         self.wg_cooptier_check = QCheckBox("Co-Op Tiers")
         self.wg_cooptier_list = QComboBox()
-        self.wg_cooptier_check.setToolTip("Filter Co-Op charts based on the 'ArcadeStat' difficulty tier list.")
+        self.wg_cooptier_check.setToolTip(
+            "Filter Co-Op charts based on the 'ArcadeStat' difficulty tier list.")
         self.wg_cooptier_list.addItems(
             ["Bottom", "Low", "Lower-Mid", "Mid", "Upper-Mid", "High", "Top", "Unique"])
         self.wg_cooptier_list.setEnabled(False)
@@ -468,10 +472,12 @@ class MainWindow(QMainWindow):
         self.separator3.setFrameShadow(QFrame.Sunken)
 
         self.wg_rise_check = QCheckBox("Exclude 'Rise Mix'")
-        self.wg_rise_check.setToolTip("If activated, the randomizer won't include any songs from the 'Rise Mix' channel.")
+        self.wg_rise_check.setToolTip(
+            "If activated, the randomizer won't include any songs from the 'Rise Mix' channel.")
 
         self.wg_roulette_check = QCheckBox("Roulette Animation")
-        self.wg_roulette_check.setToolTip("Song selection will be presented using a roulette animation.")
+        self.wg_roulette_check.setToolTip(
+            "Song selection will be presented using a roulette animation.")
 
         self.catalog = self.build_song_catalog(self.json_dump)
         self.custom_song_selection = set()
@@ -800,7 +806,7 @@ class MainWindow(QMainWindow):
         checkflag = self.wg_mode.currentText()
         if checkflag == "Co-Op":
             self.wg_coop_players.setEnabled(True)
-            #self.wg_numberofcards.setEnabled(False)
+            # self.wg_numberofcards.setEnabled(False)
             self.wg_level_from.clear()
             self.wg_level_from.setEnabled(False)
             self.wg_checkbox_intervals.setEnabled(False)
@@ -813,7 +819,7 @@ class MainWindow(QMainWindow):
 
         else:
             self.wg_coop_players.setEnabled(False)
-            #self.wg_numberofcards.setEnabled(True)
+            # self.wg_numberofcards.setEnabled(True)
             self.wg_level_from.setEnabled(True)
             self.wg_level_to.setEnabled(True)
             self.wg_checkbox_intervals.setEnabled(True)
@@ -850,7 +856,6 @@ class MainWindow(QMainWindow):
 
     def update_song_cards(self, charts):
 
-
         for image in self.song_images:
             image.hide()
 
@@ -873,7 +878,6 @@ class MainWindow(QMainWindow):
             title.setText(charts[0]["title"])
 
             self.set_level_style(level, charts[0]["level"])
-
 
             image.show()
             level.show()
