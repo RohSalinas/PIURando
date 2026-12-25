@@ -40,3 +40,9 @@ window = gui.MainWindow()
 window.showMaximized()
 
 app.exec()
+
+
+# In work:
+# Save filtered songs
+# Roulette doesnt work nice in online mode
+# For some reason, sometimes, newest songs doesnt appear

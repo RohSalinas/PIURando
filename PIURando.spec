@@ -5,7 +5,7 @@ a = Analysis(
     ['main.py'],
     pathex=[],
     binaries=[],
-    datas=[('GUI/assets', 'GUI/assets'), ('api/coop_songs.csv', 'api')],
+    datas=[('GUI/assets', 'GUI/assets'), ('api/coop_songs.csv', 'api'), ('api/dump_all_v2.json', 'api')],
     hiddenimports=[],
     hookspath=[],
     hooksconfig={},

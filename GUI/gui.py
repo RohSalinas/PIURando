@@ -27,8 +27,10 @@ from api.api_maincall import delete_cache, CacheWorker, get_charts_info_v2, load
 from GUI.texts import cacheText, stylesheets, menuText, aboutText
 from GUI.resource_paths import asset_path
 from pathlib import Path
+
 import os
 import random
+import shutil
 
 
 class MainWindow(QMainWindow):
@@ -59,6 +61,7 @@ class MainWindow(QMainWindow):
         # =========================
         self.cache_flag = Path(SONGS_DIR / ".cache")
         self.json_dump = Path(APPCACHE_DIR / "dump_all_v2.json")
+
         self.token = Path(APPCACHE_DIR / "token.txt")
 
         cacheSubMenu = fileMenu.addMenu("Cache")
@@ -479,9 +482,6 @@ class MainWindow(QMainWindow):
         self.wg_roulette_check.setToolTip(
             "Song selection will be presented using a roulette animation.")
 
-        self.catalog = self.build_song_catalog(self.json_dump)
-        self.custom_song_selection = set()
-
         self.wg_custom_song = QPushButton("Filter Specific Songs...")
         self.wg_custom_song.clicked.connect(self.open_filter_songs)
 
@@ -566,13 +566,40 @@ class MainWindow(QMainWindow):
         main_layout.addLayout(self.layout_songart, 0, 1)
 
         self.setLayout(main_layout)
+        self.copy_json_tolocal()
         self.first_time_cache()
+
+        self.catalog = self.build_song_catalog(self.json_dump)
+        self.custom_song_selection = set()
 
 # ==========================================================================================================================================================
 # ==========================================================================================================================================================
 # ==========================================================================================================================================================
 # ==========================================================================================================================================================
 # ==========================================================================================================================================================
+
+    def copy_json_tolocal(self):
+        LOCAL_APP_DATA = Path(
+            os.environ.get("LOCALAPPDATA", Path.home() / "AppData" / "Local")
+        )
+
+        if not LOCAL_APP_DATA.exists():
+            LOCAL_APP_DATA.mkdir()
+
+        project_dir = Path(__file__).resolve().parent.parent
+
+        COPY_DIR = project_dir / "api" / "dump_all_v2.json"
+        PASTE_DIR = LOCAL_APP_DATA / "PIURando" / "appcache"
+
+        PASTE_DIR.mkdir(parents=True, exist_ok=True)
+
+        destination = PASTE_DIR / "dump_all_v2.json"
+
+        if not COPY_DIR.is_file():
+            raise FileNotFoundError(f"Bundled JSON file not found: {COPY_DIR}")
+
+        if not destination.exists():
+            shutil.copyfile(COPY_DIR, destination)
 
     def first_time_cache(self):
 
